@@ -17,13 +17,13 @@ class BudgetController extends Controller
     public function index(Request $request): View
     {
         $daftar = Budget::query()
-        ->cari($request->query('q'))
-        ->latest('period_start')
-        ->paginate(20)
-        ->withQueryString();
+            ->cari($request->query('q'))
+            ->latest('period_start')
+            ->paginate(20)
+            ->withQueryString();
 
         $progress = collect($daftar->items())
-        ->mapWithKeys(fn (Budget $b) => [$b->id => $this->rab->total($b)]);
+            ->mapWithKeys(fn (Budget $b) => [$b->id => $this->rab->total($b)]);
 
         return view('rab.index', ['daftar' => $daftar, 'progress' => $progress]);
     }

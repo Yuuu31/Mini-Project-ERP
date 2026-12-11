@@ -5,13 +5,13 @@ namespace App\Http\Controllers;
 use App\Http\Requests\BudgetRequest;
 use App\Models\Budget;
 use App\Models\StockBarang;
-use App\Models\User;
 use App\Services\BudgetService;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
-class BudgetController extends Controller {
+class BudgetController extends Controller
+{
     public function __construct(private BudgetService $rab) {}
 
     public function index(Request $request): View

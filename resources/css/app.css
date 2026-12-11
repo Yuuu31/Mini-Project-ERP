@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme {
+    --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+    --color-brand-50: #fdf2f2;
+    --color-brand-100: #fde3e3;
+    --color-brand-500: #e53935;
+    --color-brand-600: #c62828;
+    --color-brand-700: #a31f1f;
+}
+
+[x-cloak] {
+    display: none !important;
+}

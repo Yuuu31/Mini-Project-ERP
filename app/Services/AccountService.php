@@ -41,12 +41,17 @@ class AccountService
     //web: hapus sesi browser lain milik akun ini, sisakan sesi yang baru dibuat
     public function endOtherSessions(User $user, string $currentSessionId): void
     {
-        DB::table('sessions')
+        $sesiLama = DB::table('sessions')
             ->where('user_id', $user->id)
             ->where('id', '!=', $currentSessionId)
-            ->delete();
+            ->pluck('id');
 
-        // Tandai bahwa sesi browser lain ditendang, supaya halaman login bisa memberi tahu
-        Cache::put("sesi_diganti:{$user->id}", true, now()->addMinutes(10));
+        foreach ($sesiLama as $idLama) {
+            Cache::put('pesan_sesi_'.$idLama, User::PESAN_SESI_DIGANTI, now()->addMinutes(30));
+        }
+
+        DB::table('sessions')
+            ->whereIn('id', $sesiLama)
+            ->delete();
     }
 }

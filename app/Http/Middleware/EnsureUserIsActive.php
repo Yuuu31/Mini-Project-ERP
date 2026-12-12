@@ -42,7 +42,7 @@ class EnsureUserIsActive
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->with('status_sesi', User::PESAN_SESI_DIGANTI);
+            return redirect()->route('login');
         }
 
         return $next($request);

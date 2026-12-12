@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -17,7 +18,8 @@ class AuthController extends Controller
     //Web (sessions)
     public function showLogin(): View
     {
-        return view('auth.login');
+        $pesanSesi = Cache::pull('pesan_sesi_'.session()->getId());
+        return view('auth.login', ['pesanSesi' => $pesanSesi]);
     }
 
     //Dipakai API dan Web

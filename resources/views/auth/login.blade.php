@@ -36,6 +36,12 @@
                 </p>
             </div>
 
+            @if (session('status_sesi'))
+                <div class="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                    {{ session('status_sesi') }}
+                </div>
+            @endif
+
             {{-- ALERT --}}
             <x-alert />
 

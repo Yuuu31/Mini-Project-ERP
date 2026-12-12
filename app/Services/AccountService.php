@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\ApiException;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\PersonalAccessToken;
 
 class AccountService
@@ -44,5 +45,8 @@ class AccountService
             ->where('user_id', $user->id)
             ->where('id', '!=', $currentSessionId)
             ->delete();
+
+        // Tandai bahwa sesi browser lain ditendang, supaya halaman login bisa memberi tahu
+        Cache::put("sesi_diganti:{$user->id}", true, now()->addMinutes(10));
     }
 }

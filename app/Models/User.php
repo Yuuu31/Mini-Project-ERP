@@ -17,6 +17,7 @@ class User extends Authenticatable
 
     public const ROLE_OWNER  = 'OWNER';
     public const ROLE_MEMBER = 'MEMBER';
+    public const PESAN_SESI_DIGANTI = 'Akun Anda sedang login di perangkat lain';
 
     protected $fillable = [
         'nama', 'role', 'alamat', 'is_member', 'email', 'password_hash',

@@ -1,5 +1,6 @@
 @extends('layouts.base')
 
+<x-toast :pesan="session('status')" tipe="success" />
 @section('body')
 <div class="flex min-h-screen bg-gray-50">
     <x-sidebar />
@@ -15,7 +16,7 @@
                 </div>
             @endif
 
-            <x-alert />
+            {{-- <x-alert /> --}}
             @yield('content')
         </main>
     </div>

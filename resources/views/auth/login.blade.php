@@ -2,6 +2,7 @@
 
 @section('title', 'Masuk')
 
+<x-toast :pesan="$pesanSesi" tipe="warning" />
 @section('content')
 <div class="flex min-h-screen w-full bg-white">
 
@@ -36,12 +37,6 @@
                 </p>
             </div>
 
-            @if ($pesanSesi)
-                <div class="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                    {{ $pesanSesi }}
-                </div>
-            @endif
-            
             {{-- ALERT --}}
             <x-alert />
 

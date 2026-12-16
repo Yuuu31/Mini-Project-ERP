@@ -12,6 +12,7 @@ use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\UtangController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\BudgetController;
+use App\Http\Controllers\LaporanController;
 
 Route::get('/', fn () => redirect()->route('dashboard'));
 
@@ -30,6 +31,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Owner saja
     Route::middleware('can:owner')->group(function () {
         Route::get('/laporan', [ModuleController::class, 'index'])->defaults('modul', 'laporan')->name('laporan.index');
+        Route::get('/laporan/export', [LaporanController::class, 'export'])->name('laporan.export');
 
         Route::prefix('stok')->name('stok.')->group(function () {
             Route::get('/', [BarangController::class, 'index'])->name('index');

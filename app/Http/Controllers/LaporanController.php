@@ -19,7 +19,7 @@ class LaporanController extends Controller
         $bulanan = $this->laporan->bulanan($tahun);
 
         return Excel::download(
-            new LaporanBulananExport($bulanan),
+            new LaporanBulananExport($bulanan, $tahun),
             "laporan-bulanan-{$tahun}.xlsx"
         );
     }

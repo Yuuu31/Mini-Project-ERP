@@ -1,22 +1,16 @@
 <?php
 
 namespace App\Exports\Sheets;
-
-use Maatwebsite\Excel\Concerns\FromArray;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
-use Maatwebsite\Excel\Concerns\WithHeadings;
-use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\WithTitle;
-use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
-use App\Support\Format;
-
-class PembelianSheet implements FromArray, WithHeadings, WithTitle, ShouldAutoSize, WithStyles
+class PembelianSheet extends BaseSheet
 {
-    public function __construct(private array $bulanan) {}
-
     public function title(): string
     {
         return 'Pembelian';
+    }
+
+    protected function judul(): string
+    {
+        return 'Laporan Pembelian Bulanan';
     }
 
     public function headings(): array
@@ -24,26 +18,23 @@ class PembelianSheet implements FromArray, WithHeadings, WithTitle, ShouldAutoSi
         return ['Bulan', 'Jumlah Transaksi', 'Total Pembelian', 'Dibayar Tunai', 'Tagihan Utang', 'Sisa Utang'];
     }
 
-    public function array(): array
+    protected function barisData(array $b): array
     {
-        return array_map(fn (array $b) => [
-            $b['label'],
-            $b['jumlah_beli'],
-            $b['total_beli'],
-            $b['dibayar_tunai'],
-            $b['tagihan_utang'],
-            $b['sisa_utang'],
-        ], $this->bulanan);
+        return [$b['label'], $b['jumlah_beli'], $b['total_beli'], $b['dibayar_tunai'], $b['tagihan_utang'], $b['sisa_utang']];
     }
 
-    public function styles(Worksheet $sheet): array
+    protected function kolomUang(): array
     {
-        return [
-            1 => ['font' => ['bold' => true]
-            ],
-            'C2:F13' => ['numberFormat' => ['formatCode' => Format::EXCEL_RUPIAH,
-            ],
-        ],
-    ];
+        return ['C', 'D', 'E', 'F'];
+    }
+
+    protected function kolomAngka(): array
+    {
+        return ['B'];
+    }
+
+    protected function kolomTotal(): array
+    {
+        return ['B', 'C', 'D', 'E', 'F'];
     }
 }

@@ -6,8 +6,6 @@ use Carbon\Carbon;
 
 class Format
 {
-    public const EXCEL_RUPIAH = '"Rp "#,##0';
-    
     public static function rupiah($nilai): string
     {
         return 'Rp '.number_format((float) $nilai, 0, ',', '.');

@@ -11,14 +11,14 @@ use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 // Satu file, tiga sheet. Hitungan di ambil dari ReportService, bukan dihitung disini.
 class LaporanBulananExport implements Export, WithMultipleSheets
 {
-    public function __construct(private array $bulanan) {}
+    public function __construct(private array $bulanan, private int $tahun) {}
 
     public function sheets(): array
     {
         return [
-            new PenjualanSheet($this->bulanan),
-            new PembelianSheet($this->bulanan),
-            new LabaSheet($this->bulanan),
+            new PenjualanSheet($this->bulanan, $this->tahun),
+            new PembelianSheet($this->bulanan, $this->tahun),
+            new LabaSheet($this->bulanan, $this->tahun),
         ];
     }
 }

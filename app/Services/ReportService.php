@@ -13,6 +13,8 @@ class ReportService
     // Hasil satu tahun: 12 baris, satu per bulan. Bulan tanpa transaksi tetap ada dengan nol.
     public function bulanan(int $tahun): array
     {
+        \Carbon\Carbon::setLocale('id');
+
         $penjualan = $this->penjualanPerBulan($tahun);
         $pembelian = $this->pembelianPerBulan($tahun);
 

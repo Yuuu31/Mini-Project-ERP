@@ -1,22 +1,16 @@
 <?php
 
 namespace App\Exports\Sheets;
-
-use Maatwebsite\Excel\Concerns\FromArray;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
-use Maatwebsite\Excel\Concerns\WithHeadings;
-use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\WithTitle;
-use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
-use App\Support\Format;
-
-class LabaSheet implements FromArray, WithHeadings, WithTitle, ShouldAutoSize, WithStyles
+class LabaSheet extends BaseSheet
 {
-    public function __construct(private array $bulanan) {}
-
     public function title(): string
     {
         return 'Laba';
+    }
+
+    protected function judul(): string
+    {
+        return 'Laporan Laba Rugi Bulanan';
     }
 
     public function headings(): array
@@ -24,24 +18,23 @@ class LabaSheet implements FromArray, WithHeadings, WithTitle, ShouldAutoSize, W
         return ['Bulan', 'Total Bersih Penjualan', 'Total Pembelian', 'Laba / Rugi'];
     }
 
-    public function array(): array
+    protected function barisData(array $b): array
     {
-        return array_map(fn (array $b) => [
-            $b['label'],
-            $b['total_bersih'],
-            $b['total_beli'],
-            $b['laba'],
-        ], $this->bulanan);
+        return [$b['label'], $b['total_bersih'], $b['total_beli'], $b['laba']];
     }
 
-    public function styles(Worksheet $sheet): array
+    protected function kolomUang(): array
     {
-        return [
-            1 => ['font' => ['bold' => true]
-            ],
-            'B2:D13' => ['numberFormat' => ['formatCode' => Format::EXCEL_RUPIAH,
-            ],
-        ],
-    ];
+        return ['B', 'C', 'D'];
+    }
+
+    protected function kolomAngka(): array
+    {
+        return [];
+    }
+
+    protected function kolomTotal(): array
+    {
+        return ['B', 'C', 'D'];
     }
 }

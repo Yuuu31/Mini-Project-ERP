@@ -36,13 +36,14 @@ class TransactionItem extends Model
     }
 
     // Barang paling banyak terjual dari transaksi jual yang selesai
-    public function scopeTerlaris(Builder $query, int $limit = 5): Builder
+    public function scopeTerlaris(Builder $query, int $limit = 5, ?array $periode = null): Builder
     {
         return $query
             ->join('transactions as t', 't.id', '=', 'transaction_items.transaction_id')
             ->join('stock_barang as s', 's.id', '=', 'transaction_items.id_stock_barang')
-            ->where('t.type', 'sell')
+            ->where('t.type', Transaction::JENIS_PENJUALAN)
             ->where('t.status', Transaction::SELESAI)
+            ->when($periode, fn (Builder $q) => $q->whereBetween('t.created_at', $periode))
             ->groupBy('s.id', 's.nama_barang', 's.type')
             ->select('s.nama_barang', 's.type')
             ->selectRaw('SUM(transaction_items.qty_pcs) AS terjual')

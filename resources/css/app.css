@@ -12,3 +12,26 @@
 [x-cloak] {
     display: none !important;
 }
+
+/* Tabel padat untuk halaman ERP */
+.tabel-padat {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.tabel-padat th,
+.tabel-padat td {
+    padding: 10px 14px;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+/* ===== Layar kecil (HP): tabel lebih padat ===== */
+@media (max-width: 639px) {
+    .tabel-padat th,
+    .tabel-padat td {
+        padding: 0.5rem;
+        font-size: 0.8125rem;
+        white-space: normal;
+    }
+}

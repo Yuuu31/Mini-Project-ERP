@@ -100,4 +100,100 @@ class Periode
             3
         );
     }
+
+    /**
+     * Menentukan rentang periode berdasarkan filter dashboard.
+     */
+    public static function dariFilter(
+        ?string $preset = 'bulan_ini',
+        ?string $tanggal = null,
+        ?string $jenis = 'hari'
+    ): array {
+        $presetValid = [
+            'hari_ini',
+            'hari_kemarin',
+            'minggu_ini',
+            'minggu_kemarin',
+            'bulan_ini',
+            'bulan_kemarin',
+            'pilih',
+        ];
+
+        $jenisValid = ['hari', 'minggu', 'bulan', 'tahun'];
+
+        if (! in_array($preset, $presetValid, true)) {
+            $preset = 'bulan_ini';
+        }
+
+        if (! in_array($jenis, $jenisValid, true)) {
+            $jenis = 'hari';
+        }
+
+        $tanggal = $tanggal ?: now()->toDateString();
+
+        if ($preset === 'pilih') {
+            validator(
+                compact('tanggal'),
+                [
+                    'tanggal' => [
+                        'required',
+                        'date_format:Y-m-d',
+                        'before_or_equal:today',
+                    ],
+                ]
+            )->validate();
+
+            $tanggalPilihan = Carbon::createFromFormat('!Y-m-d', $tanggal);
+
+            [$awal, $akhir] = match ($jenis) {
+                'hari' => [
+                    $tanggalPilihan->copy()->startOfDay(),
+                    $tanggalPilihan->copy()->endOfDay(),
+                ],
+
+                'minggu' => [
+                    $tanggalPilihan->copy()->startOfWeek(Carbon::MONDAY),
+                    $tanggalPilihan->copy()->endOfWeek(Carbon::SUNDAY),
+                ],
+
+                'bulan' => [
+                    $tanggalPilihan->copy()->startOfMonth(),
+                    $tanggalPilihan->copy()->endOfMonth(),
+                ],
+
+                'tahun' => [
+                    $tanggalPilihan->copy()->startOfYear(),
+                    $tanggalPilihan->copy()->endOfYear(),
+                ],
+            };
+        } else {
+            [$awal, $akhir] = match ($preset) {
+                'hari_ini' => self::hariIni(),
+                'hari_kemarin' => self::kemarin(),
+                'minggu_ini' => self::mingguIni(),
+                'minggu_kemarin' => self::mingguLalu(),
+                'bulan_ini' => self::bulanIni(),
+                'bulan_kemarin' => self::bulanLalu(),
+            };
+        }
+
+        return [
+            'awal' => $awal,
+            'akhir' => $akhir,
+            'preset' => $preset,
+            'tanggal' => $tanggal,
+            'jenis' => $jenis,
+        ];
+    }
+
+    /**
+     * Mengambil batas awal dan akhir untuk query database.
+     */
+    public static function rentang(array $filter): array
+    {
+        return [
+            $filter['awal'],
+            $filter['akhir'],
+        ];
+    }
 }

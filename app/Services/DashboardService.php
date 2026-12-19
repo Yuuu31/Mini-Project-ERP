@@ -9,23 +9,39 @@ use App\Models\TransactionItem;
 use App\Models\User;
 use App\Support\Format;
 use App\Support\Periode;
-// use App\Support\StockQty;
+use Carbon\Carbon;
 
 class DashboardService
 {
-    public function for(User $user, ?string $kata = null): array
+    public function for(User $user, ?string $kata = null, ?array $filter = null): array
     {
-        return $user->isOwner() ? $this->owner($kata) : $this->member($user);
+        if (! $user->isOwner()) {
+            return $this->member($user);
+        }
+
+        $filter ??= Periode::dariFilter();
+
+        return $this->owner($kata, $filter);
     }
 
-    private function owner(?string $kata): array
+    private function owner(?string $kata, array $filter): array
     {
-        $ini  = Periode::bulanIni();
-        $lalu = Periode::bulanLalu();
+        $periode = Periode::rentang($filter);
 
-        $jualIni  = Transaction::totalPenjualan($ini);
+        $awal = $filter['awal']->copy();
+        $akhir = $filter['akhir']->copy();
+
+        // Perbandingan dengan periode sebelumnya yang memiliki durasi sama.
+        $jumlahHari = $awal->diffInDays($akhir) + 1;
+
+        $akhirLalu = $awal->copy()->subSecond();
+        $awalLalu = $akhirLalu->copy()->subDays($jumlahHari)->addSecond();
+
+        $lalu = [$awalLalu, $akhirLalu];
+
+        $jualIni  = Transaction::totalPenjualan($periode);
         $jualLalu = Transaction::totalPenjualan($lalu);
-        $trxIni   = Transaction::jumlahPenjualan($ini);
+        $trxIni   = Transaction::jumlahPenjualan($periode);
         $trxLalu  = Transaction::jumlahPenjualan($lalu);
 
         return [
@@ -35,9 +51,9 @@ class DashboardService
                 $this->kartu('Nilai Inventori', DetailQty::totalNilai(), 'rupiah', 'bi-box-seam'),
                 $this->kartu('Total Stok', DetailQty::totalPcs(), 'angka', 'bi-stack', null, 'pcs'),
             ],
-            'cashflow'    => $this->cashflow($ini),
+            'cashflow'    => $this->cashflow($filter),
             'inventory'   => $this->inventory($kata),
-            'topProducts' => $this->topProducts(),
+            'topProducts' => $this->topProducts($periode),
         ];
     }
 
@@ -62,39 +78,132 @@ class DashboardService
         return compact('label', 'value', 'format', 'icon', 'delta', 'satuan');
     }
 
-    private function cashflow(array $periode): array
+        private function cashflow(array $filter): array
     {
+        $awal = $filter['awal']->copy();
+        $akhir = $filter['akhir']->copy();
+
+        // Menentukan pengelompokan grafik berdasarkan periode.
+        $jenis = match ($filter['preset']) {
+            'hari_ini', 'hari_kemarin' => 'jam',
+            'minggu_ini', 'minggu_kemarin' => 'hari',
+            'bulan_ini', 'bulan_kemarin' => 'hari',
+            default => match ($filter['jenis']) {
+                'hari' => 'jam',
+                'minggu', 'bulan' => 'hari',
+                'tahun' => 'bulan',
+            },
+        };
+
+        $labels = [];
+        $hasil = [];
+
+        // Menyiapkan label dan wadah data grafik.
+        switch ($jenis) {
+            case 'jam':
+                for ($i = 0; $i < 24; $i++) {
+                    $labels[] = sprintf('%02d:00', $i);
+                    $hasil[$i] = [
+                        'income' => 0.0,
+                        'expense' => 0.0,
+                    ];
+                }
+                break;
+
+            case 'hari':
+                $tanggal = $awal->copy()->startOfDay();
+
+                while ($tanggal <= $akhir) {
+                    $key = $tanggal->toDateString();
+
+                    $labels[] = $tanggal->format('d/m');
+                    $hasil[$key] = [
+                        'income' => 0.0,
+                        'expense' => 0.0,
+                    ];
+
+                    $tanggal->addDay();
+                }
+                break;
+
+            case 'bulan':
+                $tanggal = $awal->copy()->startOfMonth();
+
+                while ($tanggal <= $akhir) {
+                    $key = $tanggal->format('Y-m');
+
+                    $labels[] = $tanggal->translatedFormat('M Y');
+                    $hasil[$key] = [
+                        'income' => 0.0,
+                        'expense' => 0.0,
+                    ];
+
+                    $tanggal->addMonth();
+                }
+                break;
+        }
+
+        // Mengambil transaksi penjualan dan pembelian pada periode terpilih.
+        $transaksi = Transaction::whereIn('type', [
+            Transaction::JENIS_PENJUALAN,
+            Transaction::JENIS_PEMBELIAN,
+        ])
+            ->selesai()
+            ->periode($awal, $akhir)
+            ->get(['type', 'total', 'created_at']);
+
+        // Mengelompokkan nilai transaksi ke label grafik.
+        foreach ($transaksi as $t) {
+            $waktu = Carbon::parse($t->created_at);
+
+            $key = match ($jenis) {
+                'jam' => (int) $waktu->format('G'),
+                'hari' => $waktu->toDateString(),
+                'bulan' => $waktu->format('Y-m'),
+            };
+
+            if (! isset($hasil[$key])) {
+                continue;
+            }
+
+            if ($t->type === Transaction::JENIS_PENJUALAN) {
+                $hasil[$key]['income'] += (float) $t->total;
+            } else {
+                $hasil[$key]['expense'] += (float) $t->total;
+            }
+        }
+
         return [
-            'labels'  => ['Minggu 1', 'Minggu 2', 'Minggu 3', 'Minggu 4'],
-            'income'  => Transaction::totalPerMinggu('sell', ...$periode),
-            'expense' => Transaction::totalPerMinggu('buy', ...$periode),
+            'labels' => $labels,
+            'income' => array_column($hasil, 'income'),
+            'expense' => array_column($hasil, 'expense'),
         ];
     }
 
     private function inventory(?string $kata): array
     {
         return StockBarang::aktif()->denganStok()->cari($kata)
-        // ->limit(20)
-        ->get()
+            // ->limit(20)
+            ->get()
             ->map(fn (StockBarang $s) => [
-                'nama'  => $s->nama_barang,
-                'stok'  => $s->stokLabel(),
-                'harga' => $s->harga(),
-                'nilai' => (float) $s->nilai,
+                'nama'    => $s->nama_barang,
+                'stok'    => $s->stokLabel(),
+                'harga'   => $s->harga(),
+                'nilai'   => (float) $s->nilai,
                 'menipis' => $s->menipis(),
             ])
             ->sortBy([
                 ['menipis', 'desc'],    // barang menipis tampil paling atas agar owner lebih aware
-                ['nilai', 'desc']      // lalu di susul dengan nilai terbesar
-,            ])
+                ['nilai', 'desc'],      // lalu disusul dengan nilai terbesar
+            ])
             ->values()
             ->take(10)
             ->all();
     }
 
-    private function topProducts(): array
+    private function topProducts(array $periode): array
     {
-        return TransactionItem::terlaris(5)->get()
+        return TransactionItem::terlaris(5, $periode)->get()
             ->map(fn ($r) => [
                 'nama'    => $r->nama_barang,
                 'satuan'  => $r->type,

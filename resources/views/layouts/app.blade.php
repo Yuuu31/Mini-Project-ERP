@@ -1,24 +1,34 @@
 @extends('layouts.base')
 
-<x-toast :pesan="session('status')" tipe="success" />
 @section('body')
-<div class="flex min-h-screen bg-gray-50">
-    <x-sidebar />
+<div class="min-h-screen bg-gray-50"
+     x-data="{ menuOpen: false }"
+     @keydown.escape.window="menuOpen = false"
+     x-effect="document.body.style.overflow = menuOpen ? 'hidden' : ''">
 
-    <div class="min-w-0 flex-1">
-        <x-navbar />
+    {{-- Latar gelap di belakang menu, hanya di layar kecil --}}
+    <div x-show="menuOpen" x-cloak x-transition.opacity
+         @click="menuOpen = false"
+         class="fixed inset-0 z-40 bg-black/40 lg:hidden"></div>
 
-        <main class="p-6">
-            @hasSection('header')
-                <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-                    <h1 class="text-2xl font-semibold text-gray-900">@yield('header')</h1>
-                    @yield('header-actions')
-                </div>
-            @endif
+    <div class="flex min-h-screen">
+        <x-sidebar />
 
-            {{-- <x-alert /> --}}
-            @yield('content')
-        </main>
+        <div class="min-w-0 flex-1">
+            <x-navbar />
+
+            <main class="p-4 sm:p-6">
+                @hasSection('header')
+                    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+                        <h1 class="text-xl font-semibold text-gray-900 sm:text-2xl">@yield('header')</h1>
+                        @yield('header-actions')
+                    </div>
+                @endif
+
+                <x-alert />
+                @yield('content')
+            </main>
+        </div>
     </div>
 </div>
 @endsection

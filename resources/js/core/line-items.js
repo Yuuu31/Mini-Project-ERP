@@ -8,6 +8,8 @@ export function initLineItems(root) {
     const addBtn = root.querySelector('[data-add]');
     let index = rows.querySelectorAll('[data-row]').length;
 
+    if (!tpl || !rows || !addBtn) return;
+
     const tambah = () => {
         const wrap = document.createElement('div');
         wrap.innerHTML = tpl.innerHTML.replaceAll('__INDEX__', String(index++)).trim();

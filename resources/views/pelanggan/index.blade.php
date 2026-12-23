@@ -3,8 +3,17 @@
 @section('title', 'Pelanggan & Member')
 @section('header', 'Pelanggan & Member')
 @section('header-actions')
-    <a href="{{ route('pelanggan.create') }}" class="rounded-lg bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-700">+ Tambah Pelanggan</a>
-    <a href="{{ route('pengaturan.index') }}" class="rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Aturan member</a>
+    <div class="flex w-full items-center justify-end gap-2">
+
+        <a href="{{ route('pelanggan.create') }}"
+            class="rounded-lg bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-700 whitespace-nowrap">
+            + Tambah Pelanggan
+        </a>
+        <a href="{{ route('pengaturan.index') }}"
+            class="rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 whitespace-nowrap">
+            Aturan member
+        </a>
+    </div>
 @endsection
 
 @section('content')

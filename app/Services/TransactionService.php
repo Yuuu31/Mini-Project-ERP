@@ -22,7 +22,7 @@ class TransactionService
     // ---- Transaksi utama ----
 
     // Jual: stok berkurang, harga dari server, diskon member dari aturan saat ini
-    public function sell(User $kasir, ?User $pelanggan, array $items, ?string $catatan = null): Transaction
+    public function sell(User $kasir, ?User $pelanggan, array $items, array $bayar, ?string $catatan = null): Transaction
     {
         if ($pelanggan && ! $pelanggan->isMember()) {
             throw ApiException::unprocessable('Transaksi dengan pelanggan hanya untuk akun member.');
@@ -38,16 +38,28 @@ class TransactionService
         // sehingga tampak sebagai loncatan (transaksi gagal).
         $nomor = NomorDokumen::berikutnya(NomorDokumen::INV);
 
-        return DB::transaction(function () use ($kasir, $pelanggan, $baris, $catatan, $nomor) {
+        return DB::transaction(function () use ($kasir, $pelanggan, $baris, $bayar, $catatan, $nomor) {
             $persen   = $this->pelanggan->diskonUntuk($pelanggan);
             $subtotal = $this->jumlah($baris);
             $diskon   = round($subtotal * $persen / 100, 2);
+            $total    = $subtotal -$diskon;
+
+            // Pembayaran: tunai wajib cukup, transfer dianggap pas
+            $metode     = $bayar['metode'];
+            $diterima   = $metode === 'TRANSFER' ? $total : (float) $bayar['uang_diterima'];
+
+            if ($diterima < $total) {
+                throw ApiException::unprocessable('Uang diterima kurang dari total belanja.');
+            }
 
             $trx = $this->buatHeader('sell', $kasir, $pelanggan?->id, $nomor, [
                 'subtotal'         => $subtotal,
                 'discount_percent' => $persen,
                 'discount_amount'  => $diskon,
-                'total'            => $subtotal - $diskon,
+                'total'            => $total,
+                'metode_bayar'     => $metode,
+                'uang_diterima'    => $diterima,
+                'kembalian'        => round($diterima - $total, 2),
                 'remarks'          => $catatan,
             ]);
 

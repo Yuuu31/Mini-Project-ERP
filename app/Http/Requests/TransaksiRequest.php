@@ -28,7 +28,19 @@ class TransaksiRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['customer_id' => ['nullable', 'uuid', 'exists:users,id']] + self::dasarRules();
+        return [
+            'customer_id'       => ['nullable', 'uuid', 'exists:users,id'],
+            'metode'            => ['required', Rule::in(['TUNAI', 'TRANSFER'])],
+            'uang_diterima'     => ['nullable', 'numeric', 'min:0'],
+        ] + self::dasarRules();
+    }
+
+    public function pembayaran(): array
+    {
+        return [
+            'metode'            => $this->input('metode'),
+            'uang_diterima'     => $this->input('uang_diterima'),
+        ];
     }
 
     //Tempat mengubah customer_id menjadi pelanggan (null = Pelanggan Umum)

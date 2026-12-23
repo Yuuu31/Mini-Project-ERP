@@ -43,6 +43,7 @@ class TransactionController extends Controller
         $trx = $this->transaksi->sell(
             $request->user(),
             $request->pelanggan(),
+            $request->pembayaran(),
             $data['items'],
             $data['remarks'] ?? null);
 

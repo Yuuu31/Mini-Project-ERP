@@ -32,7 +32,7 @@ class Transaction extends Model
     protected $fillable = [
         'invoice_no', 'type', 'user_id', 'customer_id', 'supplier_id', 'no_faktur', 'dp',
         'metode_dp', 'status', 'subtotal', 'discount_percent', 'discount_amount', 'total',
-        'remarks', 'cancel_reason',
+        'remarks', 'cancel_reason', 'metode_bayar', 'uang_diterima', 'kembalian',
     ];
 
     protected $casts = [
@@ -157,6 +157,12 @@ class Transaction extends Model
     public function namaPelanggan(): string
     {
         return $this->customer?->nama ?? 'Pelanggan Umum';
+    }
+
+    // Kembalian dan status bayar penjualan. Satu-satunya tempat rumus kembalian.
+    public function kembalianUntuk(float $uangDiterima): float
+    {
+        return round($uangDiterima - $this->total, 2);
     }
 
     // Pihak lawan transaksi: pelanggan untuk penjualan, supplier dan faktur untuk pembelian.

@@ -3,7 +3,12 @@
 @section('title', 'RAB')
 @section('header', 'Rencana Anggaran Belanja')
 @section('header-actions')
-    <a href="{{ route('rab.create') }}" class="rounded-lg bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-700">+ Buat RAB</a>
+    <div class="flex w-full justify-end">
+        <a href="{{ route('rab.create') }}"
+           class="rounded-lg bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-700">
+            + Buat RAB
+        </a>
+    </div>
 @endsection
 
 @section('content')

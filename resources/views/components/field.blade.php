@@ -14,20 +14,24 @@
     </label>
 
     @if ($type === 'select')
-        <select id="{{ $name }}" name="{{ $name }}" class="{{ $kelas }}" @required($required)>
+        <select id="{{ $name }}" name="{{ $name }}"
+                {{ $attributes->merge(['class' => $kelas]) }}
+                @required($required)>
             @foreach ($options as $val => $teks)
                 <option value="{{ $val }}" @selected((string) $nilai === (string) $val)>{{ $teks }}</option>
             @endforeach
         </select>
     @elseif ($type === 'textarea')
-        <textarea id="{{ $name }}" name="{{ $name }}" rows="3" class="{{ $kelas }}" @required($required)>{{ $nilai }}</textarea>
+        <textarea id="{{ $name }}" name="{{ $name }}" rows="3"
+                  {{ $attributes->merge(['class' => $kelas]) }}
+                  @required($required)>{{ $nilai }}</textarea>
     @else
         <input id="{{ $name }}" name="{{ $name }}" type="{{ $type }}"
                value="{{ $type === 'password' ? '' : $nilai }}"
                @if ($step) step="{{ $step }}" @endif
                @if ($placeholder) placeholder="{{ $placeholder }}" @endif
                @required($required)
-               class="{{ $kelas }}">
+               {{ $attributes->merge(['class' => $kelas]) }}>
     @endif
 
     @if ($help)

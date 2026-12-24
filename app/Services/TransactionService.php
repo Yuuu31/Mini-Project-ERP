@@ -46,7 +46,7 @@ class TransactionService
 
             // Pembayaran: tunai wajib cukup, transfer dianggap pas
             $metode     = $bayar['metode'];
-            $diterima   = $metode === 'TRANSFER' ? $total : (float) $bayar['uang_diterima'];
+            $diterima   = in_array($metode, ['TRANSFER', 'QRIS'],true) ? $total : (float) $bayar['uang_diterima'];
 
             if ($diterima < $total) {
                 throw ApiException::unprocessable('Uang diterima kurang dari total belanja.');

@@ -30,7 +30,7 @@ class TransaksiRequest extends FormRequest
     {
         return [
             'customer_id'       => ['nullable', 'uuid', 'exists:users,id'],
-            'metode'            => ['required', Rule::in(['TUNAI', 'TRANSFER'])],
+            'metode'            => ['required', Rule::in(['TUNAI', 'TRANSFER', 'QRIS'])],
             'uang_diterima'     => ['nullable', 'numeric', 'min:0'],
         ] + self::dasarRules();
     }

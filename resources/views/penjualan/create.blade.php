@@ -14,11 +14,11 @@
 
 <form method="POST" action="{{ route('penjualan.store') }}"
     x-data="kasir(@js($daftarHarga), @js($diskonPelanggan))"
-    class="grid gap-6 lg:grid-cols-3">
+    class="grid gap-6 xl:grid-cols-3">
 @csrf
 
     {{-- Kiri: pelanggan dan daftar barang --}}
-    <div class="space-y-6 lg:col-span-2">
+    <div class="space-y-6 xl:col-span-2">
         <x-card class="space-y-4 shadow-sm">
             <h2 class="font-semibold text-gray-900">Informasi Pelanggan</h2>
             <x-field name="customer_id" label="Pelanggan" type="select"
@@ -33,9 +33,9 @@
     <x-item-rows
         mode="alpine"
         title="Barang belanja"
-        row-class="rounded-xl border border-gray-100 bg-white p-4 shadow-sm"
-    >
-        <div class="grid grid-cols-1 gap-4 xl:grid-cols-12 xl:items-end">
+        row-class="relative rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+
+        <div class="grid grid-cols-1 gap-4 pt-8 xl:grid-cols-12 xl:items-end">
 
             {{-- Barang --}}
             <div class="min-w-0 xl:col-span-5">
@@ -75,16 +75,16 @@
 
             {{-- Subtotal dan hapus --}}
             <div class="flex min-w-0 flex-col gap-2 xl:col-span-2 xl:flex-row xl:items-center xl:justify-between">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700">Subtotal</label>
-                    <span class="mt-1 block whitespace-nowrap text-sm font-semibold text-gray-900"
-                        x-text="rupiah(baris.subtotal)"></span>
-                </div>
+             <div class="min-w-0 xl:col-span-2">
+    <label class="block text-sm font-medium text-gray-700">Subtotal</label>
+    <span class="mt-1 block whitespace-nowrap text-sm font-semibold text-gray-900"
+          x-text="rupiah(baris.subtotal)"></span>
+</div>
 
                 <div class="flex justify-end">
                     <button type="button"
                             @click="hapus(i)"
-                            class="flex h-12 w-14 shrink-0 items-center justify-center rounded-md border border-red-100 text-sm font-semibold text-red-600 shadow-sm hover:bg-red-50"
+                            class="absolute right-3 top-3 z-10 flex h-8 w-14 shrink-0 items-center justify-center rounded-md border border-red-100 text-sm font-semibold text-red-600 shadow-sm hover:bg-red-50"
                             aria-label="Hapus barang">
                         Hapus
                     </button>
@@ -102,7 +102,7 @@
     </div>
 
     {{-- Kanan: ringkasan pembayaran --}}
-    <div class="lg:sticky lg:top-6 lg:self-start">
+    <div class="xl:sticky lg:top-6 xl:self-start">
         <x-card class="space-y-5 shadow-sm">
         <div class="space-y-3">
     <div>
@@ -135,7 +135,7 @@
                 Metode bayar
                 </p>
 
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-3 gap-2">
         <label class="rounded-lg border p-3 text-center text-sm transition"
             :class="[
                 metode === 'TUNAI' && adaBarang
@@ -158,6 +158,17 @@
             <input type="radio" name="metode" value="TRANSFER"
                 x-model="metode" :disabled="!adaBarang" class="sr-only">
             <i class="bi bi-bank block text-lg"></i> Transfer
+        </label>
+        <label class="rounded-lg border p-3 text-center text-sm transition"
+            :class="[
+                metode === 'QRIS' && adaBarang
+                    ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700'
+                    : 'border-gray-200 text-gray-400',
+                adaBarang ? 'cursor-pointer' : 'cursor-not-allowed bg-gray-100'
+            ]">
+            <input type="radio" name="metode" value="QRIS"
+                x-model="metode" :disabled="!adaBarang" class="sr-only">
+            <i class="bi bi-qr-code block text-lg"></i> Qris
         </label>
     </div>
             </div>
@@ -182,10 +193,12 @@
                 </div>
             </div>
 
-            <div x-show="metode === 'TRANSFER'" x-cloak
+            <div x-show="metode === 'TRANSFER' || metode === 'QRIS'" x-cloak
                 class="rounded-lg px-4 py-3 text-sm"
                 :class="adaBarang ? 'bg-gray-50 text-gray-600' : 'bg-gray-100 text-gray-400'">
-                Pembayaran transfer dianggap pas dengan total belanja.
+
+                <span x-show="metode === 'TRANSFER' ">Pembayaran transfer dianggap pas dengan total belanja.</span>
+                <span x-show="metode === 'QRIS' ">Pembayaran QRIS dianggap pas dengan total belanja.</span>
             </div>
 
             <div x-show="metode === 'TUNAI'" x-cloak
@@ -287,7 +300,7 @@
                     return;
                 }
 
-                this.kembalian = this.metode === 'TRANSFER'
+                this.kembalian = ['TRANSFER', 'QRIS'].includes(this.metode)
                 ? 0
                 : Math.round((this.diterima - this.total) * 100) / 100;
             },

@@ -6,6 +6,7 @@ use App\Exceptions\ApiException;
 use App\Models\DetailQty;
 use App\Models\StockBarang;
 use App\Support\StockQty;
+use App\Services\NotifikasiStokService;
 
 class StockService
 {
@@ -57,6 +58,11 @@ class StockService
             $baris->save();
 
             $sesudah[$barangId] = $baru;
+        }
+
+        // Setiap perubahan stok lewat sini, sehingga pemicu notifikasi hanya ditulis sekali
+        foreach (array_keys($sesudah) as $barangId) {
+            app(NotifikasiStokService::class)->periksa(StockBarang::find($barangId));
         }
 
         return $sesudah;

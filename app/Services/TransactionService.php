@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use App\Support\NomorDokumen;
 use App\Models\Supplier;
+use App\Services\NotifikasiStokService;
 
 class TransactionService
 {
@@ -38,11 +39,11 @@ class TransactionService
         // sehingga tampak sebagai loncatan (transaksi gagal).
         $nomor = NomorDokumen::berikutnya(NomorDokumen::INV);
 
-        return DB::transaction(function () use ($kasir, $pelanggan, $baris, $bayar, $catatan, $nomor) {
+        return $this->jalankan(function () use ($kasir, $pelanggan, $baris, $bayar, $catatan, $nomor) {
             $persen   = $this->pelanggan->diskonUntuk($pelanggan);
             $subtotal = $this->jumlah($baris);
             $diskon   = round($subtotal * $persen / 100, 2);
-            $total    = $subtotal -$diskon;
+            $total    = $subtotal - $diskon;
 
             // Pembayaran: tunai wajib cukup, transfer dianggap pas
             $metode     = $bayar['metode'];
@@ -92,7 +93,7 @@ class TransactionService
         // Nomor dibuat di luar transaksi (lihat NomorDokumen)
         $nomor      = NomorDokumen::berikutnya(NomorDokumen::PBL);
 
-        return DB::transaction(function () use ($aktor, $baris, $total, $dp, $mode, $supplier, $pembelian, $nomor) {
+        return $this->jalankan(function () use ($aktor, $baris, $total, $dp, $mode, $supplier, $pembelian, $nomor) {
             $trx = $this->buatHeader('buy', $aktor, null, $nomor, [
                 'supplier_id'      => $supplier->id,
                 'no_faktur'        => $pembelian['no_faktur'] ?? null,
@@ -125,7 +126,7 @@ class TransactionService
 
         $nomor = NomorDokumen::berikutnya(NomorDokumen::ADJ);
 
-        return DB::transaction(function () use ($aktor, $barang, $delta, $catatan, $nomor) {
+        return $this->jalankan(function () use ($aktor, $barang, $delta, $catatan, $nomor) {
             $harga = $barang->harga();
 
             $trx = $this->buatHeader('manage', $aktor, null, $nomor, [
@@ -173,7 +174,7 @@ class TransactionService
 
     private function tutup(Transaction $trx, string $status, string $alasan): Transaction
     {
-        return DB::transaction(function () use ($trx, $status, $alasan) {
+        return $this->jalankan(function () use ($trx, $status, $alasan) {
             $kunci = Transaction::with('items', 'customer')->lockForUpdate()->findOrFail($trx->id);
 
             if ($kunci->status !== Transaction::SELESAI) {
@@ -256,6 +257,25 @@ class TransactionService
     private function jumlah(array $baris): float
     {
         return array_sum(array_map(fn ($b) => $b['pcs'] * $b['harga'], $baris));
+    }
+
+    // Satu-satunya pembungkus transaksi yang mengubah stok.
+    // Menjalankan aksi di dalam DB::transaction, lalu memberi tahu NotifikasiStokService
+    // SETELAH transaksi berhasil disimpan. Kalau gagal, tidak ada email.
+    private function jalankan(callable $aksi): Transaction
+    {
+        $notifikasi = app(NotifikasiStokService::class);
+
+        try {
+            $trx = DB::transaction($aksi);
+        } catch (\Throwable $e) {
+            $notifikasi->batalkan();
+            throw $e;
+        }
+
+    $notifikasi->selesai();
+
+    return $trx;
     }
 
     // Satu-satunya pembuat header transaksi

@@ -1,13 +1,17 @@
 <x-mail::message>
 # Stok menipis
 
-Halo, ada barang yang stoknya sudah sampai batas minimum.
+Halo, ada barang yang stoknya sudah sampai batas minimum per hari ini.
 
-**Barang:** {{ $nama }}
-**Stok sekarang:** {{ $stok }}
-**Batas minimum:** {{ $minimum }}
+<x-mail::table>
+| Barang | Stok sekarang | Batas minimum |
+|:--|:--:|:--:|
+@foreach ($daftar as $d)
+| {{ $d['nama'] }} | {{ $d['stok'] }} | {{ $d['minimum'] }} |
+@endforeach
+</x-mail::table>
 
-Silahkan lakukan pembelian (restock) agar penjualan tidak terhambat.
+Segera lakukan pembelian (restock) agar penjualan tidak terhambat.
 
 <x-mail::button :url="url('/stok')">
 Buka halaman stok

@@ -2,11 +2,11 @@
 
 namespace App\Services;
 
+use App\Services\NotifikasiStokService;
 use App\Exceptions\ApiException;
 use App\Models\DetailQty;
 use App\Models\StockBarang;
 use App\Support\StockQty;
-use App\Services\NotifikasiStokService;
 
 class StockService
 {
@@ -35,35 +35,37 @@ class StockService
         ksort($perubahan);
 
         $detail = DetailQty::whereIn('id_stock_barang', array_keys($perubahan))
-            ->orderBy('id_stock_barang')
-            ->lockForUpdate()
-            ->get()
-            ->keyBy('id_stock_barang');
+        ->orderBy('id_stock_barang')
+        ->lockForUpdate()
+        ->get()
+        ->keyBy('id_stock_barang');
 
         $sesudah = [];
+        $catatan = [];
 
         foreach ($perubahan as $barangId => $delta) {
             $baris = $detail->get($barangId)
                 ?? throw ApiException::unprocessable('Data stok barang tidak ditemukan.');
 
-            $baru = (float) $baris->actual_qty + (float) $delta;
+
+
+            $awal = (float) $baris->actual_qty;
+            $baru = $awal + (float) $delta;
 
             if ($baru < 0) {
                 throw ApiException::unprocessable(
-                    'Stok tidak mencukupi. Sisa stok: '.(float) $baris->actual_qty.' pcs.'
+                    'Stok tidak mencukupi. Sisa stok: '.$awal.' pcs.'
                 );
             }
 
-            $baris->actual_qty = $baru;
-            $baris->save();
+        $baris->actual_qty = $baru;
+        $baris->save();
 
-            $sesudah[$barangId] = $baru;
+        $sesudah[$barangId] = $baru;
+        $catatan[$barangId] = ['sebelum' => $awal, 'sesudah' => $baru];
         }
 
-        // Setiap perubahan stok lewat sini, sehingga pemicu notifikasi hanya ditulis sekali
-        foreach (array_keys($sesudah) as $barangId) {
-            app(NotifikasiStokService::class)->periksa(StockBarang::find($barangId));
-        }
+        app(NotifikasiStokService::class)->catat($catatan);
 
         return $sesudah;
     }

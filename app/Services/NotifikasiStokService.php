@@ -5,32 +5,60 @@ namespace App\Services;
 use App\Jobs\KirimNotifikasiStokMenipis;
 use App\Models\StockBarang;
 
-// Satu-satunya tempat yang memutuskan apakah notifikasi stok menipis perlu dikirim.
-// Dipanggil setelah setiap perubahan stok (di dalam DB::transaction, lalu dijadwalkan.
+// Satu-satunya tempat yang memutuskan kapan notifikasi stok menipis perlu dikirim.
+// Email dikirim jika dalam satu transaksi ada barang yang berpindah dari
+// di atas batas minimum ke batas minimum atau di bawahnya.
 class NotifikasiStokService
 {
-    // Cek satu barang setelah stoknya berubah
-    public function periksa(StockBarang $barang): void
+    // id barang => stok sebelum transaksi (yang pertama dicatat)
+    private array $sebelum = [];
+
+    // id barang => stok sesudah transaksi (yang terakhir dicatat)
+    private array $sesudah = [];
+
+    // Dipanggil dari StockService::apply()
+    public function catat(array $perubahan): void
     {
-        $barang->refresh();
-
-        // Stok naik lagi di atas minimum: siap memberi tahu ulang nanti
-        if (! $barang->menipis()) {
-            if ($barang->sudah_diberitahu_menipis) {
-                $barang->update(['sudah_diberitahu_menipis' => false]);
-            }
-
-            return;
+        foreach ($perubahan as $id => $angka) {
+            $this->sebelum[$id] ??= $angka['sebelum'];
+            $this->sesudah[$id] = $angka['sesudah'];
         }
-
-        // Sudah pernah diberi tahu dan belum naik lagi: jangan kirim ulang
-        if ($barang->sudah_diberitahu_menipis) {
-            return;
-        }
-
-        $barang->update(['sudah_diberitahu_menipis' =>true]);
-        // Dikirim ke antrean supaya transaksi tidak menunggu SMTP
-        KirimNotifikasiStokMenipis::dispatch($barang->id)->afterCommit();
     }
 
+    // Dipanggil sekali setelah transaksi berhasil (lihat TransactionService::jalankan)
+    public function selesai(): void
+    {
+        $sebelum = $this->sebelum;
+        $sesudah = $this->sesudah;
+        $this->batalkan();
+
+        if ($sebelum === []) {
+            return;
+        }
+
+        $barang = StockBarang::whereIn('id', array_keys($sebelum))->get()->keyBy('id');
+
+        foreach ($sebelum as $id => $awal) {
+            $b = $barang->get($id);
+
+            if (! $b || (float) $b->stok_minimum <= 0) {
+                continue;
+            }
+
+            $min = (float) $b->stok_minimum;
+
+            if ($awal > $min && $sesudah[$id] <= $min) {
+                // Ada barang yang baru menipis: satu email untuk semua barang yang menipis
+                KirimNotifikasiStokMenipis::dispatch()->afterCommit();
+                return;
+            }
+        }
+    }
+
+    // Dipanggil saat transaksi gagal, atau setelah selesai() membaca datanya
+    public function batalkan(): void
+    {
+        $this->sebelum = [];
+        $this->sesudah = [];
+    }
 }

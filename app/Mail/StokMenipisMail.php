@@ -2,23 +2,25 @@
 
 namespace App\Mail;
 
-use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
-use App\Models\StockBarang;
+use Illuminate\Support\Collection;
+use App\Support\StockQty;
 
 class StokMenipisMail extends Mailable
 {
     use SerializesModels;
 
-    public function __construct(private StockBarang $barang) {}
+    public function __construct(public Collection $barang) {}
 
     public function envelope(): Envelope
     {
+        $jumlah = $this->barang->count();
+
         return new Envelope(
-            subject: '[Stok Menipis] '.$this->barang->nama_barang.'Perlu segera di restock',
+            subject: "[Stok Menipis] {$jumlah} barang perlu segera di-restock"
         );
     }
 
@@ -27,9 +29,11 @@ class StokMenipisMail extends Mailable
         return new Content(
             markdown: 'emails.stok-menipis',
             with: [
-                'nama'      => $this->barang->nama_barang,
-                'stok'      => $this->barang->stokLabel(),
-                'minimum'   => \App\Support\StockQty::label($this->barang->stok_minimum, $this->barang->baseQty(), $this->barang->type),
+                'daftar'    => $this->barang->map(fn ($b) => [
+                    'nama'      => $b->nama_barang,
+                    'stok'      => $b->stokLabel(),
+                    'minimum'   => StockQty::label((float) $b->stok_minimum, $b->baseQty(), $b->type),
+                ])->all(),
                 'toko'      => config('toko.nama'),
             ],
         );

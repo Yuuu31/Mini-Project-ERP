@@ -13,19 +13,18 @@ class KirimNotifikasiStokMenipis implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(private int $barangId) {}
-
     public function  handle(): void
     {
-        $barang = StockBarang::denganStok()->find($this->barangId);
+        // Seluruh barang yang sedang menipis saat job dijalankan, bukan hanya yang baru berubah
 
-        // Barang sudah tidak menipis lagi saat job dijalankan: tidak perlu kirim
-        if (! $barang || ! $barang->menipis()) {
+        $menipis = StockBarang::denganStok()->get()->filter->menipis()->values();
+
+        if ($menipis->isEmpty()) {
             return;
         }
 
         // Semua owner aktif. Daftar ini bisa diganti nanti tanpa mengubah job.
         User::where('role', User::ROLE_OWNER)->where('is_active', true)->get()
-            ->each(fn (User $owner) => Mail::to($owner->email)->send(new StokMenipisMail($barang)));
+            ->each(fn (User $owner) => Mail::to($owner->email)->send(new StokMenipisMail($menipis)));
     }
 }

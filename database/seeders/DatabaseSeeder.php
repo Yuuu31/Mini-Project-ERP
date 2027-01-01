@@ -12,7 +12,7 @@ class DatabaseSeeder extends Seeder
         User::create([
             'nama'          => 'Owner Toko',
             'role'          => 'OWNER',
-            'email'         => 'ownertoko1@gmail.com',
+            'email'         => 'iniownertoko1@gmail.com',
             'password_hash' => 'iniAdalahAkunOwner1!',
         ]);
 
